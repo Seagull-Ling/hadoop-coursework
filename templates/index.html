@@ -709,17 +709,23 @@
         
         function formatNumber(num) {
             if (num === null || num === undefined) return '-';
-            return num.toLocaleString('zh-CN');
+            const n = Number(num);
+            if (isNaN(n) || !isFinite(n)) return '-';
+            return n.toLocaleString('zh-CN');
         }
         
         function formatCurrency(num) {
             if (num === null || num === undefined) return '-';
-            return '¥' + num.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            const n = Number(num);
+            if (isNaN(n) || !isFinite(n)) return '-';
+            return '¥' + n.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         }
         
         function formatPercent(num) {
             if (num === null || num === undefined) return '-';
-            return (num * 100).toFixed(1) + '%';
+            const n = Number(num);
+            if (isNaN(n) || !isFinite(n)) return '-';
+            return (n * 100).toFixed(1) + '%';
         }
         
         elements.sampleData.addEventListener('change', () => {

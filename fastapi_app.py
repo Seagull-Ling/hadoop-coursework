@@ -465,6 +465,7 @@ def perform_multidimensional_comparison(df: pd.DataFrame, dimensions: List[str],
                         monthly_stats[metric] = monthly_group[col].nunique()
                 
                 monthly_stats = monthly_stats.reset_index()
+                monthly_stats = monthly_stats.rename(columns={'order_month': 'month'})
                 
                 quarterly_group = df_copy.groupby('order_quarter')
                 quarterly_stats = pd.DataFrame()
@@ -480,6 +481,7 @@ def perform_multidimensional_comparison(df: pd.DataFrame, dimensions: List[str],
                         quarterly_stats[metric] = quarterly_group[col].nunique()
                 
                 quarterly_stats = quarterly_stats.reset_index()
+                quarterly_stats = quarterly_stats.rename(columns={'order_quarter': 'quarter'})
                 
                 result["by_dimension"]["time"] = {
                     "monthly": convert_numpy_types(monthly_stats.to_dict('records')),
@@ -487,9 +489,9 @@ def perform_multidimensional_comparison(df: pd.DataFrame, dimensions: List[str],
                 }
                 
                 result["charts_data"]["time"] = {
-                    "months": monthly_stats['order_month'].tolist(),
+                    "months": monthly_stats['month'].tolist(),
                     "monthly_data": {metric: [float(x) if pd.notna(x) else 0 for x in monthly_stats[metric].tolist()] for metric in active_metrics.keys()},
-                    "quarters": quarterly_stats['order_quarter'].tolist(),
+                    "quarters": quarterly_stats['quarter'].tolist(),
                     "quarterly_data": {metric: [float(x) if pd.notna(x) else 0 for x in quarterly_stats[metric].tolist()] for metric in active_metrics.keys()}
                 }
             except Exception as e:
@@ -512,6 +514,7 @@ def perform_multidimensional_comparison(df: pd.DataFrame, dimensions: List[str],
                         city_stats[metric] = city_group[col].nunique()
                 
                 city_stats = city_stats.reset_index()
+                city_stats = city_stats.rename(columns={'customer_city': 'city'})
                 city_stats = city_stats.sort_values('total_revenue' if 'total_revenue' in city_stats.columns else list(active_metrics.keys())[0], ascending=False)
                 
                 result["by_dimension"]["region"] = {
@@ -519,7 +522,7 @@ def perform_multidimensional_comparison(df: pd.DataFrame, dimensions: List[str],
                 }
                 
                 result["charts_data"]["region"] = {
-                    "cities": city_stats['customer_city'].tolist(),
+                    "cities": city_stats['city'].tolist(),
                     "city_data": {metric: [float(x) if pd.notna(x) else 0 for x in city_stats[metric].tolist()] for metric in active_metrics.keys()}
                 }
             except Exception as e:
@@ -542,6 +545,7 @@ def perform_multidimensional_comparison(df: pd.DataFrame, dimensions: List[str],
                         category_stats[metric] = category_group[col].nunique()
                 
                 category_stats = category_stats.reset_index()
+                category_stats = category_stats.rename(columns={'product_category': 'category'})
                 category_stats = category_stats.sort_values('total_revenue' if 'total_revenue' in category_stats.columns else list(active_metrics.keys())[0], ascending=False)
                 
                 result["by_dimension"]["category"] = {
@@ -549,7 +553,7 @@ def perform_multidimensional_comparison(df: pd.DataFrame, dimensions: List[str],
                 }
                 
                 result["charts_data"]["category"] = {
-                    "categories": category_stats['product_category'].tolist(),
+                    "categories": category_stats['category'].tolist(),
                     "category_data": {metric: [float(x) if pd.notna(x) else 0 for x in category_stats[metric].tolist()] for metric in active_metrics.keys()}
                 }
             except Exception as e:
