@@ -278,11 +278,26 @@ def apply_date_filter(df: pd.DataFrame, start_date: str, end_date: str) -> pd.Da
 
 def get_data_overview(df: pd.DataFrame) -> Dict:
     try:
+        total_orders = int(len(df))
+        
+        total_revenue = 0.0
+        avg_order_value = 0.0
+        if 'total_amount' in df.columns:
+            revenue_sum = df['total_amount'].sum()
+            revenue_mean = df['total_amount'].mean()
+            total_revenue = float(revenue_sum) if pd.notna(revenue_sum) else 0.0
+            avg_order_value = float(revenue_mean) if pd.notna(revenue_mean) else 0.0
+        
+        total_customers = 0
+        if 'customer_id' in df.columns:
+            unique_customers = df['customer_id'].nunique()
+            total_customers = int(unique_customers)
+        
         overview = {
-            "total_orders": int(len(df)),
-            "total_revenue": float(df['total_amount'].sum()) if 'total_amount' in df.columns else 0.0,
-            "avg_order_value": float(df['total_amount'].mean()) if 'total_amount' in df.columns else 0.0,
-            "total_customers": int(df['customer_id'].nunique()) if 'customer_id' in df.columns else 0,
+            "total_orders": total_orders,
+            "total_revenue": total_revenue,
+            "avg_order_value": avg_order_value,
+            "total_customers": total_customers,
             "date_range": {
                 "min": None,
                 "max": None
@@ -298,6 +313,11 @@ def get_data_overview(df: pd.DataFrame) -> Dict:
                     overview['date_range']['max'] = max_date.strftime('%Y-%m-%d')
             except Exception as e:
                 print(f"Date range error: {e}")
+        
+        print(f"Generated overview: total_orders={overview['total_orders']}, type={type(overview['total_orders'])}")
+        print(f"total_revenue={overview['total_revenue']}, type={type(overview['total_revenue'])}")
+        print(f"avg_order_value={overview['avg_order_value']}, type={type(overview['avg_order_value'])}")
+        print(f"total_customers={overview['total_customers']}, type={type(overview['total_customers'])}")
         
         return overview
     except Exception as e:
@@ -594,12 +614,17 @@ async def load_sample_data_endpoint():
         overview = get_data_overview(df)
         print(f"Data overview: {overview}")
         
-        return JSONResponse({
+        response_data = {
             "success": True,
             "session_id": session_id,
             "overview": overview,
             "message": f"成功加载 {len(df)} 条订单记录"
-        })
+        }
+        
+        safe_response = safe_json_serialize(response_data)
+        print(f"Safe response overview: {safe_response.get('overview')}")
+        
+        return JSONResponse(safe_response)
         
     except Exception as e:
         print(f"Error loading sample data: {e}")
@@ -635,12 +660,17 @@ async def upload_csv(file: UploadFile = File(...)):
         
         overview = get_data_overview(cleaned_df)
         
-        return JSONResponse({
+        response_data = {
             "success": True,
             "session_id": session_id,
             "overview": overview,
             "message": f"成功加载 {len(cleaned_df)} 条订单记录"
-        })
+        }
+        
+        safe_response = safe_json_serialize(response_data)
+        print(f"Safe response overview: {safe_response.get('overview')}")
+        
+        return JSONResponse(safe_response)
         
     except Exception as e:
         print(f"Error uploading CSV: {e}")
