@@ -1,0 +1,1245 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>电商订单数据分析平台</title>
+    
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <style>
+        :root {
+            --primary-color: #1f77b4;
+            --secondary-color: #ff7f0e;
+            --success-color: #2ca02c;
+            --danger-color: #d62728;
+            --light-bg: #f8f9fa;
+            --card-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f5f7fa;
+        }
+        
+        .main-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 1.5rem 0;
+            margin-bottom: 2rem;
+            box-shadow: var(--card-shadow);
+        }
+        
+        .main-header h1 {
+            font-size: 2rem;
+            margin: 0;
+            font-weight: 600;
+        }
+        
+        .main-header p {
+            margin: 0.5rem 0 0 0;
+            opacity: 0.9;
+            font-size: 1rem;
+        }
+        
+        .sidebar-card {
+            background: white;
+            border-radius: 10px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            box-shadow: var(--card-shadow);
+        }
+        
+        .sidebar-card h5 {
+            color: var(--primary-color);
+            font-weight: 600;
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid #e9ecef;
+        }
+        
+        .metric-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 10px;
+            padding: 1.5rem;
+            text-align: center;
+            box-shadow: var(--card-shadow);
+            transition: transform 0.3s ease;
+        }
+        
+        .metric-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .metric-card:nth-child(2) {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+        
+        .metric-card:nth-child(3) {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+        
+        .metric-card:nth-child(4) {
+            background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+        }
+        
+        .metric-value {
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin-bottom: 0.3rem;
+        }
+        
+        .metric-label {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+        
+        .chart-container {
+            background: white;
+            border-radius: 10px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            box-shadow: var(--card-shadow);
+        }
+        
+        .chart-container h5 {
+            color: var(--primary-color);
+            font-weight: 600;
+            margin-bottom: 1rem;
+        }
+        
+        .nav-tabs .nav-link {
+            color: #666;
+            font-weight: 500;
+        }
+        
+        .nav-tabs .nav-link.active {
+            color: var(--primary-color);
+            font-weight: 600;
+        }
+        
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255,255,255,0.9);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+        }
+        
+        .loading-overlay.active {
+            display: flex;
+        }
+        
+        .spinner-border {
+            width: 3rem;
+            height: 3rem;
+        }
+        
+        .form-check-label {
+            cursor: pointer;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            padding: 0.6rem 1.5rem;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn-success {
+            background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+            border: none;
+            padding: 0.6rem 1.5rem;
+            font-weight: 500;
+        }
+        
+        .btn-warning {
+            background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+            border: none;
+            padding: 0.6rem 1.5rem;
+            font-weight: 500;
+            color: #333;
+        }
+        
+        .data-table {
+            font-size: 0.9rem;
+        }
+        
+        .data-table th {
+            background: #f8f9fa;
+            font-weight: 600;
+        }
+        
+        .alert-info {
+            background: linear-gradient(135deg, #e0f7fa 0%, #b2ebf2 100%);
+            border: none;
+            border-left: 4px solid #00bcd4;
+        }
+        
+        .alert-success {
+            background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%);
+            border: none;
+            border-left: 4px solid #4caf50;
+        }
+        
+        .alert-danger {
+            background: linear-gradient(135deg, #ffebee 0%, #ffcdd2 100%);
+            border: none;
+            border-left: 4px solid #f44336;
+        }
+        
+        .footer {
+            text-align: center;
+            padding: 2rem 0;
+            color: #666;
+            margin-top: 2rem;
+            border-top: 1px solid #e9ecef;
+        }
+        
+        .comparison-dimension {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+        }
+        
+        .comparison-dimension h6 {
+            color: var(--primary-color);
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+        
+        .tab-content {
+            padding: 1.5rem 0;
+        }
+        
+        #data-source-section, #analysis-options-section, #results-section, #comparison-section {
+            display: none;
+        }
+        
+        #data-source-section.active, 
+        #analysis-options-section.active, 
+        #results-section.active,
+        #comparison-section.active {
+            display: block;
+        }
+        
+        .chart-placeholder {
+            min-height: 400px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #999;
+        }
+        
+        .upload-area {
+            border: 2px dashed #ccc;
+            border-radius: 10px;
+            padding: 2rem;
+            text-align: center;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .upload-area:hover, .upload-area.dragover {
+            border-color: var(--primary-color);
+            background: #f0f8ff;
+        }
+        
+        .upload-area i {
+            font-size: 3rem;
+            color: #ccc;
+            margin-bottom: 1rem;
+        }
+        
+        .hidden-input {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="text-center">
+            <div class="spinner-border text-primary" role="status"></div>
+            <p class="mt-3">正在处理数据...</p>
+        </div>
+    </div>
+    
+    <header class="main-header">
+        <div class="container">
+            <h1 class="text-center">📊 电商订单数据分析平台</h1>
+            <p class="text-center">E-commerce Order Analysis Platform</p>
+        </div>
+    </header>
+    
+    <div class="container">
+        <div class="row">
+            <div class="col-lg-3">
+                <div class="sidebar-card">
+                    <h5>🔧 分析选项</h5>
+                    
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">选择数据源</label>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="dataSource" id="sampleData" value="sample" checked>
+                            <label class="form-check-label" for="sampleData">
+                                使用示例数据
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="dataSource" id="uploadData" value="upload">
+                            <label class="form-check-label" for="uploadData">
+                                上传CSV文件
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div id="uploadArea" style="display: none;">
+                        <div class="upload-area" id="dropZone">
+                            <div>📁</div>
+                            <p>点击或拖拽CSV文件到此处</p>
+                            <small class="text-muted">支持CSV格式文件</small>
+                        </div>
+                        <input type="file" id="csvFile" accept=".csv" class="hidden-input">
+                        <div id="fileNameDisplay" class="mt-2 small text-success" style="display: none;"></div>
+                    </div>
+                    
+                    <div class="d-grid gap-2 mt-3">
+                        <button class="btn btn-primary" id="loadDataBtn">
+                            加载数据
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="sidebar-card" id="analysisOptionsCard" style="display: none;">
+                    <h5>📈 分析模块</h5>
+                    
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="checkbox" id="basicStats" checked>
+                        <label class="form-check-label" for="basicStats">
+                            基本统计分析
+                        </label>
+                    </div>
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="checkbox" id="timeAnalysis" checked>
+                        <label class="form-check-label" for="timeAnalysis">
+                            时间序列分析
+                        </label>
+                    </div>
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="checkbox" id="customerAnalysis" checked>
+                        <label class="form-check-label" for="customerAnalysis">
+                            客户分析
+                        </label>
+                    </div>
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="checkbox" id="productAnalysis" checked>
+                        <label class="form-check-label" for="productAnalysis">
+                            产品分析
+                        </label>
+                    </div>
+                    
+                    <hr>
+                    
+                    <h5>📅 时间筛选</h5>
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="checkbox" id="useDateFilter">
+                        <label class="form-check-label" for="useDateFilter">
+                            启用日期筛选
+                        </label>
+                    </div>
+                    
+                    <div id="dateFilterInputs" style="display: none;">
+                        <div class="mb-2">
+                            <label class="form-label small">开始日期</label>
+                            <input type="date" class="form-control" id="startDate">
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small">结束日期</label>
+                            <input type="date" class="form-control" id="endDate">
+                        </div>
+                    </div>
+                    
+                    <div class="d-grid gap-2 mt-3">
+                        <button class="btn btn-primary" id="runAnalysisBtn">
+                            运行分析
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="sidebar-card" id="comparisonOptionsCard" style="display: none;">
+                    <h5>🔍 多维度对比分析</h5>
+                    
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">选择对比维度</label>
+                        <div class="form-check mb-1">
+                            <input class="form-check-input" type="checkbox" id="dimTime" checked>
+                            <label class="form-check-label" for="dimTime">
+                                时间维度
+                            </label>
+                        </div>
+                        <div class="form-check mb-1">
+                            <input class="form-check-input" type="checkbox" id="dimRegion" checked>
+                            <label class="form-check-label" for="dimRegion">
+                                地区维度
+                            </label>
+                        </div>
+                        <div class="form-check mb-1">
+                            <input class="form-check-input" type="checkbox" id="dimCategory" checked>
+                            <label class="form-check-label" for="dimCategory">
+                                产品类别维度
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">选择对比指标</label>
+                        <div class="form-check mb-1">
+                            <input class="form-check-input" type="checkbox" id="metricRevenue" checked>
+                            <label class="form-check-label" for="metricRevenue">
+                                总销售额
+                            </label>
+                        </div>
+                        <div class="form-check mb-1">
+                            <input class="form-check-input" type="checkbox" id="metricOrders" checked>
+                            <label class="form-check-label" for="metricOrders">
+                                订单数量
+                            </label>
+                        </div>
+                        <div class="form-check mb-1">
+                            <input class="form-check-input" type="checkbox" id="metricAvgOrder" checked>
+                            <label class="form-check-label" for="metricAvgOrder">
+                                平均订单价值
+                            </label>
+                        </div>
+                        <div class="form-check mb-1">
+                            <input class="form-check-input" type="checkbox" id="metricCustomers" checked>
+                            <label class="form-check-label" for="metricCustomers">
+                                客户数量
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div class="d-grid gap-2">
+                        <button class="btn btn-success" id="runComparisonBtn">
+                            运行多维度对比
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="sidebar-card" id="exportOptionsCard" style="display: none;">
+                    <h5>📥 导出选项</h5>
+                    <div class="d-grid gap-2">
+                        <button class="btn btn-warning" id="downloadProcessedBtn">
+                            下载处理后数据
+                        </button>
+                        <button class="btn btn-warning" id="downloadSummaryBtn">
+                            下载分析摘要
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-lg-9">
+                <div id="welcomeSection">
+                    <div class="chart-container">
+                        <h5 class="text-center">欢迎使用电商订单数据分析平台</h5>
+                        <div class="text-center py-5">
+                            <div style="font-size: 4rem; margin-bottom: 1rem;">📊</div>
+                            <p class="text-muted">请选择数据源并点击"加载数据"开始分析</p>
+                            <p class="text-muted small mt-2">支持示例数据和自定义CSV文件上传</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div id="messageArea"></div>
+                
+                <div id="metricsSection" style="display: none;">
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-3 col-6">
+                            <div class="metric-card">
+                                <div class="metric-value" id="metricOrdersCount">-</div>
+                                <div class="metric-label">总订单数</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3 col-6">
+                            <div class="metric-card">
+                                <div class="metric-value" id="metricRevenue">-</div>
+                                <div class="metric-label">总销售额</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3 col-6">
+                            <div class="metric-card">
+                                <div class="metric-value" id="metricAvgOrder">-</div>
+                                <div class="metric-label">平均订单价值</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3 col-6">
+                            <div class="metric-card">
+                                <div class="metric-value" id="metricCustomers">-</div>
+                                <div class="metric-label">客户数量</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <ul class="nav nav-tabs" id="mainTabs" style="display: none;">
+                    <li class="nav-item">
+                        <a class="nav-link active" data-bs-toggle="tab" href="#analysisTab">分析结果</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" data-bs-toggle="tab" href="#comparisonTab">多维度对比分析</a>
+                    </li>
+                </ul>
+                
+                <div class="tab-content">
+                    <div class="tab-pane fade show active" id="analysisTab">
+                        <div id="basicStatsSection" class="chart-container" style="display: none;">
+                            <h5>📊 基本统计分析</h5>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <h6 class="text-primary">订单统计</h6>
+                                    <table class="table table-sm data-table">
+                                        <tr><td>总订单数</td><td id="basicTotalOrders">-</td></tr>
+                                        <tr><td>总收入</td><td id="basicTotalRevenue">-</td></tr>
+                                        <tr><td>平均订单价值</td><td id="basicAvgOrder">-</td></tr>
+                                        <tr><td>订单价值中位数</td><td id="basicMedianOrder">-</td></tr>
+                                    </table>
+                                </div>
+                                <div class="col-md-6">
+                                    <h6 class="text-primary">客户与产品</h6>
+                                    <table class="table table-sm data-table">
+                                        <tr><td>总客户数</td><td id="basicTotalCustomers">-</td></tr>
+                                        <tr><td>总产品数</td><td id="basicTotalProducts">-</td></tr>
+                                        <tr><td>产品类别数</td><td id="basicTotalCategories">-</td></tr>
+                                        <tr><td>数据期间</td><td id="basicDateRange">-</td></tr>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div id="timeAnalysisSection" class="chart-container" style="display: none;">
+                            <h5>📈 时间序列分析</h5>
+                            <div id="dailyTrendChart" class="chart-placeholder"></div>
+                            <div id="monthlyTrendChart" class="chart-placeholder mt-4"></div>
+                        </div>
+                        
+                        <div id="customerAnalysisSection" class="chart-container" style="display: none;">
+                            <h5>👥 客户分析</h5>
+                            <div class="row g-3 mb-4">
+                                <div class="col-md-4">
+                                    <div class="card bg-light">
+                                        <div class="card-body text-center">
+                                            <div class="h5 text-primary" id="customerAvgValue">-</div>
+                                            <div class="small text-muted">平均客户价值</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="card bg-light">
+                                        <div class="card-body text-center">
+                                            <div class="h5 text-success" id="customerRetention">-</div>
+                                            <div class="small text-muted">客户留存率</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="card bg-light">
+                                        <div class="card-body text-center">
+                                            <div class="h5 text-warning" id="customerAvgOrders">-</div>
+                                            <div class="small text-muted">平均订单数/客户</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div id="customerAgeChart" class="chart-placeholder"></div>
+                        </div>
+                        
+                        <div id="productAnalysisSection" class="chart-container" style="display: none;">
+                            <h5>🛍️ 产品分析</h5>
+                            <div id="categoryChart" class="chart-placeholder"></div>
+                            <div class="mt-4">
+                                <h6>🏆 热销产品 TOP 10</h6>
+                                <div class="table-responsive">
+                                    <table class="table table-sm data-table" id="topProductsTable">
+                                        <thead>
+                                            <tr>
+                                                <th>产品名称</th>
+                                                <th>销售额</th>
+                                                <th>销量</th>
+                                                <th>订单数</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="tab-pane fade" id="comparisonTab">
+                        <div id="comparisonResultsSection" class="chart-container" style="display: none;">
+                            <h5>🔍 多维度对比分析结果</h5>
+                            
+                            <div id="timeComparisonSection" style="display: none;">
+                                <div class="comparison-dimension">
+                                    <h6>⏰ 时间维度对比</h6>
+                                    <div id="timeChart" class="chart-placeholder"></div>
+                                    <div class="table-responsive mt-3">
+                                        <table class="table table-sm data-table" id="timeComparisonTable">
+                                            <thead></thead>
+                                            <tbody></tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div id="regionComparisonSection" style="display: none;">
+                                <div class="comparison-dimension">
+                                    <h6>🌍 地区维度对比</h6>
+                                    <div id="regionChart" class="chart-placeholder"></div>
+                                    <div class="table-responsive mt-3">
+                                        <table class="table table-sm data-table" id="regionComparisonTable">
+                                            <thead></thead>
+                                            <tbody></tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div id="categoryComparisonSection" style="display: none;">
+                                <div class="comparison-dimension">
+                                    <h6>📦 产品类别维度对比</h6>
+                                    <div id="categoryComparisonChart" class="chart-placeholder"></div>
+                                    <div class="table-responsive mt-3">
+                                        <table class="table table-sm data-table" id="categoryComparisonTable">
+                                            <thead></thead>
+                                            <tbody></tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div id="comparisonPlaceholder" class="chart-container">
+                            <div class="text-center py-5">
+                                <div style="font-size: 3rem; margin-bottom: 1rem;">📊</div>
+                                <p class="text-muted">请在左侧选择对比维度和指标，然后点击"运行多维度对比"</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <footer class="footer">
+        <p>🚀 电商订单数据分析平台 | 基于 FastAPI 构建</p>
+    </footer>
+
+    <script>
+        const API_BASE = '';
+        let sessionId = '{{ session_id }}';
+        let currentData = null;
+        let currentAnalysis = null;
+        
+        const elements = {
+            sampleData: document.getElementById('sampleData'),
+            uploadData: document.getElementById('uploadData'),
+            uploadArea: document.getElementById('uploadArea'),
+            dropZone: document.getElementById('dropZone'),
+            csvFile: document.getElementById('csvFile'),
+            fileNameDisplay: document.getElementById('fileNameDisplay'),
+            loadDataBtn: document.getElementById('loadDataBtn'),
+            analysisOptionsCard: document.getElementById('analysisOptionsCard'),
+            comparisonOptionsCard: document.getElementById('comparisonOptionsCard'),
+            exportOptionsCard: document.getElementById('exportOptionsCard'),
+            useDateFilter: document.getElementById('useDateFilter'),
+            dateFilterInputs: document.getElementById('dateFilterInputs'),
+            startDate: document.getElementById('startDate'),
+            endDate: document.getElementById('endDate'),
+            runAnalysisBtn: document.getElementById('runAnalysisBtn'),
+            runComparisonBtn: document.getElementById('runComparisonBtn'),
+            downloadProcessedBtn: document.getElementById('downloadProcessedBtn'),
+            downloadSummaryBtn: document.getElementById('downloadSummaryBtn'),
+            loadingOverlay: document.getElementById('loadingOverlay'),
+            messageArea: document.getElementById('messageArea'),
+            welcomeSection: document.getElementById('welcomeSection'),
+            metricsSection: document.getElementById('metricsSection'),
+            mainTabs: document.getElementById('mainTabs'),
+            comparisonPlaceholder: document.getElementById('comparisonPlaceholder'),
+            comparisonResultsSection: document.getElementById('comparisonResultsSection')
+        };
+        
+        function showLoading() {
+            elements.loadingOverlay.classList.add('active');
+        }
+        
+        function hideLoading() {
+            elements.loadingOverlay.classList.remove('active');
+        }
+        
+        function showMessage(type, message) {
+            const alertClass = type === 'success' ? 'alert-success' : 
+                               type === 'error' ? 'alert-danger' : 'alert-info';
+            elements.messageArea.innerHTML = `
+                <div class="alert ${alertClass} alert-dismissible fade show" role="alert">
+                    ${message}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            `;
+        }
+        
+        function formatNumber(num) {
+            if (num === null || num === undefined) return '-';
+            return num.toLocaleString('zh-CN');
+        }
+        
+        function formatCurrency(num) {
+            if (num === null || num === undefined) return '-';
+            return '¥' + num.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+        
+        function formatPercent(num) {
+            if (num === null || num === undefined) return '-';
+            return (num * 100).toFixed(1) + '%';
+        }
+        
+        elements.sampleData.addEventListener('change', () => {
+            elements.uploadArea.style.display = 'none';
+        });
+        
+        elements.uploadData.addEventListener('change', () => {
+            elements.uploadArea.style.display = 'block';
+        });
+        
+        elements.dropZone.addEventListener('click', () => {
+            elements.csvFile.click();
+        });
+        
+        elements.csvFile.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                const file = e.target.files[0];
+                elements.fileNameDisplay.textContent = `已选择: ${file.name}`;
+                elements.fileNameDisplay.style.display = 'block';
+            }
+        });
+        
+        elements.dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            elements.dropZone.classList.add('dragover');
+        });
+        
+        elements.dropZone.addEventListener('dragleave', () => {
+            elements.dropZone.classList.remove('dragover');
+        });
+        
+        elements.dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            elements.dropZone.classList.remove('dragover');
+            
+            const files = e.dataTransfer.files;
+            if (files.length > 0 && files[0].name.endsWith('.csv')) {
+                elements.csvFile.files = files;
+                elements.fileNameDisplay.textContent = `已选择: ${files[0].name}`;
+                elements.fileNameDisplay.style.display = 'block';
+            } else {
+                showMessage('error', '请选择CSV格式的文件');
+            }
+        });
+        
+        elements.useDateFilter.addEventListener('change', () => {
+            elements.dateFilterInputs.style.display = elements.useDateFilter.checked ? 'block' : 'none';
+        });
+        
+        elements.loadDataBtn.addEventListener('click', async () => {
+            showLoading();
+            
+            try {
+                let response;
+                
+                if (elements.sampleData.checked) {
+                    response = await fetch(`${API_BASE}/api/load-sample`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' }
+                    });
+                } else {
+                    if (elements.csvFile.files.length === 0) {
+                        hideLoading();
+                        showMessage('error', '请选择要上传的CSV文件');
+                        return;
+                    }
+                    
+                    const formData = new FormData();
+                    formData.append('file', elements.csvFile.files[0]);
+                    
+                    response = await fetch(`${API_BASE}/api/upload-csv`, {
+                        method: 'POST',
+                        body: formData
+                    });
+                }
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    sessionId = result.session_id;
+                    currentData = result.overview;
+                    
+                    showMessage('success', result.message);
+                    
+                    updateMetrics(result.overview);
+                    
+                    if (result.overview.date_range && result.overview.date_range.min) {
+                        elements.startDate.value = result.overview.date_range.min;
+                        elements.endDate.value = result.overview.date_range.max;
+                    }
+                    
+                    elements.welcomeSection.style.display = 'none';
+                    elements.metricsSection.style.display = 'block';
+                    elements.analysisOptionsCard.style.display = 'block';
+                    elements.comparisonOptionsCard.style.display = 'block';
+                    elements.exportOptionsCard.style.display = 'block';
+                    elements.mainTabs.style.display = 'flex';
+                    
+                } else {
+                    showMessage('error', result.error);
+                }
+                
+            } catch (error) {
+                showMessage('error', '加载数据失败: ' + error.message);
+            } finally {
+                hideLoading();
+            }
+        });
+        
+        elements.runAnalysisBtn.addEventListener('click', async () => {
+            showLoading();
+            
+            try {
+                const request = {
+                    session_id: sessionId,
+                    use_date_filter: elements.useDateFilter.checked,
+                    start_date: elements.useDateFilter.checked ? elements.startDate.value : null,
+                    end_date: elements.useDateFilter.checked ? elements.endDate.value : null,
+                    show_basic_stats: document.getElementById('basicStats').checked,
+                    show_time_analysis: document.getElementById('timeAnalysis').checked,
+                    show_customer_analysis: document.getElementById('customerAnalysis').checked,
+                    show_product_analysis: document.getElementById('productAnalysis').checked
+                };
+                
+                const response = await fetch(`${API_BASE}/api/analyze`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(request)
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    currentAnalysis = result;
+                    
+                    updateMetrics(result.overview);
+                    
+                    if (result.basic_stats) {
+                        displayBasicStats(result.basic_stats);
+                        document.getElementById('basicStatsSection').style.display = 'block';
+                    } else {
+                        document.getElementById('basicStatsSection').style.display = 'none';
+                    }
+                    
+                    if (result.time_analysis && result.charts) {
+                        displayTimeAnalysis(result.charts);
+                        document.getElementById('timeAnalysisSection').style.display = 'block';
+                    } else {
+                        document.getElementById('timeAnalysisSection').style.display = 'none';
+                    }
+                    
+                    if (result.customer_analysis && result.charts) {
+                        displayCustomerAnalysis(result.customer_analysis, result.charts);
+                        document.getElementById('customerAnalysisSection').style.display = 'block';
+                    } else {
+                        document.getElementById('customerAnalysisSection').style.display = 'none';
+                    }
+                    
+                    if (result.product_analysis && result.charts) {
+                        displayProductAnalysis(result.charts);
+                        document.getElementById('productAnalysisSection').style.display = 'block';
+                    } else {
+                        document.getElementById('productAnalysisSection').style.display = 'none';
+                    }
+                    
+                    showMessage('success', '分析完成！');
+                    
+                } else {
+                    showMessage('error', result.error);
+                }
+                
+            } catch (error) {
+                showMessage('error', '分析失败: ' + error.message);
+            } finally {
+                hideLoading();
+            }
+        });
+        
+        elements.runComparisonBtn.addEventListener('click', async () => {
+            showLoading();
+            
+            try {
+                const dimensions = [];
+                if (document.getElementById('dimTime').checked) dimensions.push('time');
+                if (document.getElementById('dimRegion').checked) dimensions.push('region');
+                if (document.getElementById('dimCategory').checked) dimensions.push('category');
+                
+                const metrics = [];
+                if (document.getElementById('metricRevenue').checked) metrics.push('total_revenue');
+                if (document.getElementById('metricOrders').checked) metrics.push('order_count');
+                if (document.getElementById('metricAvgOrder').checked) metrics.push('avg_order_value');
+                if (document.getElementById('metricCustomers').checked) metrics.push('customer_count');
+                
+                if (dimensions.length === 0) {
+                    hideLoading();
+                    showMessage('error', '请至少选择一个对比维度');
+                    return;
+                }
+                
+                if (metrics.length === 0) {
+                    hideLoading();
+                    showMessage('error', '请至少选择一个对比指标');
+                    return;
+                }
+                
+                const request = {
+                    session_id: sessionId,
+                    dimensions: dimensions,
+                    metrics: metrics
+                };
+                
+                const response = await fetch(`${API_BASE}/api/compare`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(request)
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    displayComparisonResults(result.comparison, dimensions, metrics);
+                    elements.comparisonPlaceholder.style.display = 'none';
+                    elements.comparisonResultsSection.style.display = 'block';
+                    showMessage('success', '多维度对比分析完成！');
+                } else {
+                    showMessage('error', result.error);
+                }
+                
+            } catch (error) {
+                showMessage('error', '对比分析失败: ' + error.message);
+            } finally {
+                hideLoading();
+            }
+        });
+        
+        elements.downloadProcessedBtn.addEventListener('click', () => {
+            window.open(`${API_BASE}/api/download-processed/${sessionId}`, '_blank');
+        });
+        
+        elements.downloadSummaryBtn.addEventListener('click', () => {
+            window.open(`${API_BASE}/api/download-summary/${sessionId}`, '_blank');
+        });
+        
+        function updateMetrics(overview) {
+            document.getElementById('metricOrdersCount').textContent = formatNumber(overview.total_orders);
+            document.getElementById('metricRevenue').textContent = formatCurrency(overview.total_revenue);
+            document.getElementById('metricAvgOrder').textContent = formatCurrency(overview.avg_order_value);
+            document.getElementById('metricCustomers').textContent = formatNumber(overview.total_customers);
+        }
+        
+        function displayBasicStats(stats) {
+            document.getElementById('basicTotalOrders').textContent = formatNumber(stats.total_orders);
+            document.getElementById('basicTotalRevenue').textContent = formatCurrency(stats.total_revenue);
+            document.getElementById('basicAvgOrder').textContent = formatCurrency(stats.average_order_value);
+            document.getElementById('basicMedianOrder').textContent = formatCurrency(stats.median_order_value);
+            document.getElementById('basicTotalCustomers').textContent = formatNumber(stats.total_customers);
+            document.getElementById('basicTotalProducts').textContent = formatNumber(stats.total_products);
+            document.getElementById('basicTotalCategories').textContent = formatNumber(stats.total_categories);
+            
+            if (stats.date_range) {
+                document.getElementById('basicDateRange').textContent = 
+                    `${stats.date_range.start} 至 ${stats.date_range.end}`;
+            }
+        }
+        
+        function displayTimeAnalysis(charts) {
+            const dailyData = charts.daily_trend;
+            if (dailyData) {
+                const dailyTrace1 = {
+                    x: dailyData.dates,
+                    y: dailyData.revenues,
+                    mode: 'lines+markers',
+                    name: '销售额',
+                    line: { color: '#1f77b4', width: 2 }
+                };
+                
+                const dailyTrace2 = {
+                    x: dailyData.dates,
+                    y: dailyData.orders,
+                    type: 'bar',
+                    name: '订单数',
+                    marker: { color: '#ff7f0e' }
+                };
+                
+                const dailyLayout = {
+                    title: '日销售趋势',
+                    xaxis: { title: '日期' },
+                    yaxis: { title: '销售额 (¥)' },
+                    height: 400
+                };
+                
+                Plotly.newPlot('dailyTrendChart', [dailyTrace1], dailyLayout);
+                
+                const monthlyData = charts.monthly_trend;
+                if (monthlyData) {
+                    const monthlyTrace = {
+                        x: monthlyData.months,
+                        y: monthlyData.revenues,
+                        mode: 'lines+markers',
+                        name: '月度销售额',
+                        line: { color: '#2ca02c', width: 3 }
+                    };
+                    
+                    const monthlyLayout = {
+                        title: '月度销售趋势',
+                        xaxis: { title: '月份' },
+                        yaxis: { title: '销售额 (¥)' },
+                        height: 400
+                    };
+                    
+                    Plotly.newPlot('monthlyTrendChart', [monthlyTrace], monthlyLayout);
+                }
+            }
+        }
+        
+        function displayCustomerAnalysis(customerAnalysis, charts) {
+            const metrics = customerAnalysis.customer_value_metrics;
+            if (metrics) {
+                document.getElementById('customerAvgValue').textContent = formatCurrency(metrics.avg_customer_value);
+                document.getElementById('customerRetention').textContent = formatPercent(metrics.customer_retention_rate);
+                document.getElementById('customerAvgOrders').textContent = metrics.avg_orders_per_customer.toFixed(1);
+            }
+            
+            const ageData = charts.customer_age;
+            if (ageData) {
+                const trace1 = {
+                    x: ageData.age_groups,
+                    y: ageData.total_revenues,
+                    type: 'bar',
+                    name: '销售额',
+                    marker: { color: '#1f77b4' }
+                };
+                
+                const trace2 = {
+                    x: ageData.age_groups,
+                    y: ageData.customer_counts,
+                    type: 'bar',
+                    name: '客户数量',
+                    marker: { color: '#ff7f0e' },
+                    xaxis: 'x2',
+                    yaxis: 'y2'
+                };
+                
+                const layout = {
+                    title: '客户年龄分布',
+                    grid: { rows: 1, columns: 2, pattern: 'independent' },
+                    height: 400
+                };
+                
+                Plotly.newPlot('customerAgeChart', [trace1, trace2], layout);
+            }
+        }
+        
+        function displayProductAnalysis(charts) {
+            const categoryData = charts.category_distribution;
+            if (categoryData) {
+                const trace = {
+                    x: categoryData.categories,
+                    y: categoryData.revenues,
+                    type: 'bar',
+                    marker: {
+                        color: categoryData.revenues,
+                        colorscale: 'Blues'
+                    }
+                };
+                
+                const layout = {
+                    title: '产品类别销售额分布',
+                    xaxis: { title: '产品类别', tickangle: -45 },
+                    yaxis: { title: '销售额 (¥)' },
+                    height: 400
+                };
+                
+                Plotly.newPlot('categoryChart', [trace], layout);
+            }
+            
+            const topProducts = charts.top_products;
+            if (topProducts) {
+                const tbody = document.querySelector('#topProductsTable tbody');
+                tbody.innerHTML = '';
+                
+                for (let i = 0; i < topProducts.product_names.length; i++) {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${topProducts.product_names[i]}</td>
+                        <td>${formatCurrency(topProducts.revenues[i])}</td>
+                        <td>${formatNumber(topProducts.quantities[i])}</td>
+                        <td>${formatNumber(topProducts.orders[i])}</td>
+                    `;
+                    tbody.appendChild(row);
+                }
+            }
+        }
+        
+        function displayComparisonResults(comparison, dimensions, metrics) {
+            const metricLabels = {
+                'total_revenue': '总销售额',
+                'order_count': '订单数量',
+                'avg_order_value': '平均订单价值',
+                'customer_count': '客户数量'
+            };
+            
+            if (dimensions.includes('time') && comparison.by_dimension.time) {
+                document.getElementById('timeComparisonSection').style.display = 'block';
+                const timeData = comparison.charts_data.time;
+                const monthlyData = comparison.by_dimension.time.monthly;
+                
+                const traces = [];
+                metrics.forEach(metric => {
+                    if (timeData.monthly_data && timeData.monthly_data[metric]) {
+                        traces.push({
+                            x: timeData.months,
+                            y: timeData.monthly_data[metric],
+                            type: metric === 'order_count' || metric === 'customer_count' ? 'bar' : 'scatter',
+                            mode: metric === 'total_revenue' || metric === 'avg_order_value' ? 'lines+markers' : undefined,
+                            name: metricLabels[metric]
+                        });
+                    }
+                });
+                
+                const layout = {
+                    title: '时间维度对比（月度）',
+                    xaxis: { title: '月份' },
+                    height: 400
+                };
+                
+                Plotly.newPlot('timeChart', traces, layout);
+                
+                populateComparisonTable('timeComparisonTable', monthlyData, metrics, 'month', metricLabels);
+            } else {
+                document.getElementById('timeComparisonSection').style.display = 'none';
+            }
+            
+            if (dimensions.includes('region') && comparison.by_dimension.region) {
+                document.getElementById('regionComparisonSection').style.display = 'block';
+                const regionData = comparison.charts_data.region;
+                const cityData = comparison.by_dimension.region.by_city;
+                
+                const traces = [];
+                metrics.forEach(metric => {
+                    if (regionData.city_data && regionData.city_data[metric]) {
+                        traces.push({
+                            x: regionData.cities,
+                            y: regionData.city_data[metric],
+                            type: 'bar',
+                            name: metricLabels[metric]
+                        });
+                    }
+                });
+                
+                const layout = {
+                    title: '地区维度对比',
+                    xaxis: { title: '城市', tickangle: -45 },
+                    height: 400
+                };
+                
+                Plotly.newPlot('regionChart', traces, layout);
+                
+                populateComparisonTable('regionComparisonTable', cityData, metrics, 'city', metricLabels);
+            } else {
+                document.getElementById('regionComparisonSection').style.display = 'none';
+            }
+            
+            if (dimensions.includes('category') && comparison.by_dimension.category) {
+                document.getElementById('categoryComparisonSection').style.display = 'block';
+                const categoryData = comparison.charts_data.category;
+                const catData = comparison.by_dimension.category.by_category;
+                
+                const traces = [];
+                metrics.forEach(metric => {
+                    if (categoryData.category_data && categoryData.category_data[metric]) {
+                        traces.push({
+                            x: categoryData.categories,
+                            y: categoryData.category_data[metric],
+                            type: 'bar',
+                            name: metricLabels[metric]
+                        });
+                    }
+                });
+                
+                const layout = {
+                    title: '产品类别维度对比',
+                    xaxis: { title: '产品类别', tickangle: -45 },
+                    height: 400
+                };
+                
+                Plotly.newPlot('categoryComparisonChart', traces, layout);
+                
+                populateComparisonTable('categoryComparisonTable', catData, metrics, 'category', metricLabels);
+            } else {
+                document.getElementById('categoryComparisonSection').style.display = 'none';
+            }
+        }
+        
+        function populateComparisonTable(tableId, data, metrics, keyField, metricLabels) {
+            const table = document.getElementById(tableId);
+            const thead = table.querySelector('thead');
+            const tbody = table.querySelector('tbody');
+            
+            let headerRow = `<tr><th>${keyField === 'month' ? '月份' : keyField === 'city' ? '城市' : '类别'}</th>`;
+            metrics.forEach(metric => {
+                headerRow += `<th>${metricLabels[metric]}</th>`;
+            });
+            headerRow += '</tr>';
+            thead.innerHTML = headerRow;
+            
+            tbody.innerHTML = '';
+            data.forEach(row => {
+                let dataRow = `<tr><td>${row[keyField]}</td>`;
+                metrics.forEach(metric => {
+                    const value = row[metric];
+                    const formatted = metric === 'total_revenue' || metric === 'avg_order_value' 
+                        ? formatCurrency(value) 
+                        : formatNumber(value);
+                    dataRow += `<td>${formatted}</td>`;
+                });
+                dataRow += '</tr>';
+                tbody.innerHTML += dataRow;
+            });
+        }
+    </script>
+</body>
+</html>
